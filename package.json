@@ -31,6 +31,7 @@
     "@octokit/webhooks": "^14.3.0",
     "bullmq": "^6.7.10",
     "drizzle-orm": "^0.45.4",
+    "fast-xml-parser": "^5.12.1",
     "postgres": "^4.2.0",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.1"
