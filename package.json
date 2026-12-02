@@ -44,6 +44,7 @@
     "@types/node": "^24.0.0",
     "@types/supertest": "^7.0.0",
     "@vitest/coverage-v8": "^4.1.2",
+    "dotenv": "^18.0.10",
     "drizzle-kit": "^0.31.11",
     "oxlint": "^1.58.0",
     "oxlint-tsgolint": "^7.0.2001",
@@ -55,9 +56,9 @@
     "vitest": "^4.1.2"
   },
   "allowScripts": {
-  "esbuild@0.18.20": true,
-  "esbuild@0.25.12": true,
-  "esbuild@0.28.2": true,
-  "msgpackr-extract@3.0.7": true
+    "esbuild@0.18.20": true,
+    "esbuild@0.25.12": true,
+    "esbuild@0.28.2": true,
+    "msgpackr-extract@3.0.7": true
   }
 }
