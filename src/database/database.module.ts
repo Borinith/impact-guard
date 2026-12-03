@@ -1,7 +1,10 @@
 import { Global, Module } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { drizzle } from 'drizzle-orm/postgres-js';
 import postgres from 'postgres';
+import * as schema from './schema.js';
 
+export const DB = Symbol('DB');
 export const SQL = Symbol('SQL');
 
 @Global()
@@ -13,7 +16,12 @@ export const SQL = Symbol('SQL');
       useFactory: (config: ConfigService) =>
         postgres(config.getOrThrow<string>('DATABASE_URL'), { max: 5 }),
     },
+    {
+      provide: DB,
+      inject: [SQL],
+      useFactory: (client: postgres.Sql) => drizzle(client, { schema }),
+    },
   ],
-  exports: [SQL],
+  exports: [SQL, DB],
 })
-export class DatabaseModule {}
+export class DatabaseModule { }

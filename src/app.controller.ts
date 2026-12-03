@@ -8,7 +8,7 @@ export class AppController {
   constructor(
     private readonly appService: AppService,
     @Inject(SQL) private readonly sql: postgres.Sql,
-  ) {}
+  ) { }
 
   @Get('/getHello')
   getHello(): string {

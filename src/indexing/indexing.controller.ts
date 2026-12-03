@@ -1,21 +1,23 @@
-import { Controller, Get } from '@nestjs/common';
+import { Controller, Get, Post } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { parseCsproj } from './csproj.parser.js';
+import { IndexingService } from './indexing.service.js';
 import { LocalRepoSource } from './repo-source.js';
 
 @Controller('index')
 export class IndexingController {
-  constructor(private readonly config: ConfigService) {}
+  constructor(
+    private readonly config: ConfigService,
+    private readonly indexing: IndexingService) { }
 
   @Get('csproj')
-  async csproj() {
+  csproj() {
     const source = new LocalRepoSource(this.config.getOrThrow('TARGET_REPO_PATH'));
-    const { nodes, edges, dangling } = await parseCsproj(source);
-    
-    return {
-      nodes: nodes.length,
-      edges: edges.length,
-      dangling: dangling.length,
-      graph: { nodes, edges, dangling } };
+    return parseCsproj(source);
+  }
+
+  @Post('run')
+  run() {
+    return this.indexing.run();
   }
 }

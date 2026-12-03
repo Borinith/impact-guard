@@ -18,7 +18,8 @@ export type EdgeDraft = {
     file: string;
     line: number;
     extractor: string;
-    snippet: string };
+    snippet: string
+  };
 };
 
 const xml = new XMLParser({

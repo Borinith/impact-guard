@@ -9,11 +9,11 @@ export interface RepoSource {
 const SKIP = new Set(['.git', 'node_modules', 'bin', 'obj', 'dist', '.angular']);
 
 export class LocalRepoSource implements RepoSource {
-  constructor(private readonly root: string) {}
+  constructor(private readonly root: string) { }
 
   async listFiles(): Promise<string[]> {
     const out: string[] = [];
-    
+
     const walk = async (dir: string): Promise<void> => {
       for (const e of await readdir(dir, { withFileTypes: true })) {
         const full = join(dir, e.name);
@@ -27,7 +27,7 @@ export class LocalRepoSource implements RepoSource {
         }
       }
     };
-    
+
     await walk(this.root);
 
     return out;
