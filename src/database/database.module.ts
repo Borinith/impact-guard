@@ -20,8 +20,8 @@ export const SQL = Symbol('SQL');
       provide: DB,
       inject: [SQL],
       useFactory: (client: postgres.Sql) => drizzle(client, { schema }),
-    },
+    }
   ],
-  exports: [SQL, DB],
+  exports: [SQL, DB]
 })
 export class DatabaseModule { }
