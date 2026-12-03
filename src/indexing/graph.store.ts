@@ -4,7 +4,7 @@ import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import { DB } from '../database/database.module.js';
 import * as schema from '../database/schema.js';
 import { edges as edgesT, indexRuns, nodes as nodesT } from '../database/schema.js';
-import type { EdgeDraft, NodeDraft } from './csproj.parser.js';
+import { EdgeDraft, NodeDraft } from './drafts.js';
 
 @Injectable()
 export class GraphStore {

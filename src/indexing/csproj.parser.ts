@@ -1,26 +1,7 @@
 import { XMLParser } from 'fast-xml-parser';
 import { posix } from 'node:path';
+import { EdgeDraft, NodeDraft, NodeKind } from './drafts.js';
 import type { RepoSource } from './repo-source.js';
-
-export type NodeDraft = {
-  kind: 'project';
-  key: string;
-  name: string;
-  file: string;
-  meta: Record<string, unknown>;
-};
-
-export type EdgeDraft = {
-  fromKey: string;
-  toKey: string;
-  kind: 'references';
-  evidence: {
-    file: string;
-    line: number;
-    extractor: string;
-    snippet: string
-  };
-};
 
 const xml = new XMLParser({
   ignoreAttributes: false,
@@ -46,7 +27,7 @@ export async function parseCsproj(source: RepoSource) {
     const isJs = file.endsWith('.esproj');
 
     nodes.push({
-      kind: 'project',
+      kind: NodeKind.Project,
       key: keyOf(file),
       name: keyOf(file),
       file,
@@ -72,7 +53,9 @@ export async function parseCsproj(source: RepoSource) {
       );
 
       edges.push({
+        fromKind: NodeKind.Project,
         fromKey: keyOf(file),
+        toKind: NodeKind.Project,
         toKey: keyOf(resolved),
         kind: 'references',
         evidence: {
