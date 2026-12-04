@@ -21,4 +21,9 @@ export class GraphController {
       affected: await this.graph.findAffected(run, list, maxDepth)
     };
   }
+
+  @Get('diff')
+  async diff(@Query('from') from: string, @Query('to') to: string) {
+    return this.graph.diffSchemas(Number(from), Number(to));
+  }
 }

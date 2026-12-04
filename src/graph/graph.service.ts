@@ -10,6 +10,24 @@ export type AffectedNode = {
   depth: number;
 };
 
+export type PropChange = {
+  name: string;
+  before: string;
+  after: string
+};
+
+export type SchemaDiff = {
+  key: string;
+  change: 'added' | 'removed' | 'changed';
+  added: string[];
+  removed: string[];
+  changed: PropChange[];
+  typeChange?: {
+    before: string | null;
+    after: string | null
+  };
+};
+
 @Injectable()
 export class GraphService {
   constructor(@Inject(SQL) private readonly sql: postgres.Sql) { }
@@ -42,5 +60,100 @@ export class GraphService {
       group by n.kind, n.key, n.name, n.file
       order by depth, n.kind, n.key
     `;
+  }
+
+  async diffSchemas(runA: number, runB: number): Promise<SchemaDiff[]> {
+    const propRows = await this.sql<{
+      schema: string;
+      prop: string;
+      change: 'added' | 'removed' | 'changed';
+      before: string | null;
+      after: string | null;
+    }[]>`
+    with a as (
+      select n.key as schema, p->>'name' as prop, p->>'type' as type
+      from nodes n
+      cross join lateral jsonb_array_elements(coalesce(n.meta->'props', '[]'::jsonb)) as p
+      where n.run_id = ${runA} and n.kind = 'schema'
+    ), b as (
+      select n.key as schema, p->>'name' as prop, p->>'type' as type
+      from nodes n
+      cross join lateral jsonb_array_elements(coalesce(n.meta->'props', '[]'::jsonb)) as p
+      where n.run_id = ${runB} and n.kind = 'schema'
+    )
+    select coalesce(a.schema, b.schema) as schema,
+           coalesce(a.prop, b.prop)     as prop,
+           case when a.prop is null then 'added'
+                when b.prop is null then 'removed'
+                else 'changed' end      as change,
+           a.type                       as before,
+           b.type                       as after
+    from a
+    full outer join b on a.schema = b.schema and a.prop = b.prop
+    where a.prop is null or b.prop is null or a.type is distinct from b.type
+    order by 1, 2
+    `;
+
+    const schemaRows = await this.sql<{
+      key: string; change: 'added' | 'removed' | 'type_changed';
+      before: string | null; after: string | null;
+    }[]>`
+    with a as (
+      select key, meta->>'type' as type
+      from nodes
+      where run_id = ${runA} and kind = 'schema'
+      ), b as (
+        select key, meta->>'type' as type
+        from nodes
+        where run_id = ${runB} and kind = 'schema'
+      )
+      select coalesce(a.key, b.key) as key,
+             case when a.key is null then 'added'
+                  when b.key is null then 'removed'
+                  else 'type_changed' end as change,
+             a.type as before,
+             b.type as after
+      from a full outer join b on a.key = b.key
+      where a.key is null or b.key is null or a.type is distinct from b.type
+    `;
+
+    const bySchema = new Map<string, SchemaDiff>();
+    const ensure = (key: string) => {
+      let d = bySchema.get(key);
+
+      if (!d) {
+        d = { key, change: 'changed', added: [], removed: [], changed: [] };
+        bySchema.set(key, d);
+      }
+
+      return d;
+    };
+
+    for (const r of propRows) {
+      const d = ensure(r.schema);
+
+      if (r.change === 'added') {
+        d.added.push(r.prop);
+      }
+      else if (r.change === 'removed') {
+        d.removed.push(r.prop);
+      }
+      else {
+        d.changed.push({ name: r.prop, before: r.before!, after: r.after! });
+      }
+    }
+
+    for (const r of schemaRows) {
+      const d = ensure(r.key);
+
+      if (r.change === 'type_changed') {
+        d.typeChange = { before: r.before, after: r.after };
+      }
+      else {
+        d.change = r.change;
+      }
+    }
+
+    return [...bySchema.values()];
   }
 }

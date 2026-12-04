@@ -54,7 +54,10 @@ export async function parseOpenApi(source: RepoSource, specPath: string, ownerPr
       key: name,
       name,
       file: specPath,
-      meta: { props }
+      meta: {
+        type: Array.isArray(def.type) ? def.type.join('|') : (def.type ?? null),
+        props
+      }
     });
 
     for (const ref of collectRefs(def)) {
