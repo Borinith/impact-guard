@@ -39,11 +39,11 @@ export class GraphStore {
       const idOf = new Map(saved.map((n) => [`${n.kind}:${n.key}`, n.id]));
 
       const rows = edgeDrafts.map((e) => {
-        const fromNode = idOf.get(`project:${e.fromKey}`);
-        const toNode = idOf.get(`project:${e.toKey}`);
+        const fromNode = idOf.get(`${e.fromKind}:${e.fromKey}`);
+        const toNode = idOf.get(`${e.toKind}:${e.toKey}`);
 
         if (!fromNode || !toNode) {
-          throw new Error(`dangling edge ${e.fromKey} -> ${e.toKey}`);
+          throw new Error(`dangling edge ${e.fromKind}:${e.fromKey} -> ${e.toKind}:${e.toKey}`);
         }
 
         return {
