@@ -1,11 +1,8 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
-import { execFile } from 'node:child_process';
-import { promisify } from 'node:util';
+import { BadRequestException, Inject, Injectable } from '@nestjs/common';
+import { Octokit } from 'octokit';
+import { GITHUB } from '../github/github.module.js';
 import { NodeKind } from '../indexing/drafts.js';
 import { AffectedNode, GraphService, SchemaDiff, Seed } from './graph.service.js';
-
-const exec = promisify(execFile);
 
 // Only those types for which the file is their own source
 const FILE_SEEDABLE = [NodeKind.Project];
@@ -14,21 +11,25 @@ const FILE_SEEDABLE = [NodeKind.Project];
 export class AnalysisService {
   constructor(
     private readonly graph: GraphService,
-    private readonly config: ConfigService
+    @Inject(GITHUB) private readonly gh: Octokit
   ) { }
 
   async analyze(fromRun: number, toRun: number) {
-    const root = this.config.getOrThrow<string>('TARGET_REPO_PATH');
-    const shas = await this.graph.runShas([fromRun, toRun]);
-    const a = shas.get(fromRun);
-    const b = shas.get(toRun);
+    const info = await this.graph.runInfo([fromRun, toRun]);
+    const a = info.get(fromRun);
+    const b = info.get(toRun);
 
     if (!a || !b) {
       throw new BadRequestException(`Unknown run id: ${!a ? fromRun : toRun}`);
     }
 
-    const { stdout } = await exec('git', ['diff', '--name-only', a, b], { cwd: root });
-    const changedFiles = stdout.split('\n').map((s) => s.trim()).filter(Boolean);
+    if (a.repo !== b.repo) {
+      throw new BadRequestException('Runs belong to different repos');
+    }
+
+    const [owner, repo] = b.repo.split('/');
+    const { data } = await this.gh.rest.repos.compareCommitsWithBasehead({ owner, repo, basehead: `${a.commitSha}...${b.commitSha}` });
+    const changedFiles = (data.files ?? []).map((f) => f.filename);
 
     const schemaDiff = await this.graph.diffSchemas(fromRun, toRun);
     const fileSeeds = await this.graph.nodesByFiles(toRun, changedFiles, FILE_SEEDABLE);
@@ -66,6 +67,7 @@ export class AnalysisService {
       fromRun,
       toRun,
       changedFiles,
+      filesTruncated: changedFiles.length >= 300,
       schemaDiff,
       seeds: { live, removed },
       affected

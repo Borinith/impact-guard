@@ -1,24 +1,48 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { execFile } from 'node:child_process';
-import { promisify } from 'node:util';
+import { Octokit } from 'octokit';
+import { GITHUB } from '../github/github.module.js';
 import { parseCsproj } from './csproj.parser.js';
 import { edgeId } from './drafts.js';
+import { GitHubRepoSource } from './github-repo-source.js';
 import { GraphStore } from './graph.store.js';
 import { parseOpenApi } from './openapi.parser.js';
-import { LocalRepoSource } from './repo-source.js';
-
-const exec = promisify(execFile);
 
 @Injectable()
 export class IndexingService {
   constructor(
     private readonly config: ConfigService,
+    @Inject(GITHUB) private readonly gh: Octokit,
     private readonly store: GraphStore,
   ) { }
 
-  async buildGraph() {
-    const source = new LocalRepoSource(this.config.getOrThrow<string>('TARGET_REPO_PATH'));
+  private coords() {
+    const [owner, repo] = this.config.getOrThrow<string>('TARGET_REPO').split('/');
+
+    if (!owner || !repo) {
+      throw new Error('TARGET_REPO must be owner/repo');
+    }
+
+    return { owner, repo };
+  }
+
+  async resolveSha(ref?: string): Promise<string> {
+    const { owner, repo } = this.coords();
+
+    if (!ref) {
+      const { data } = await this.gh.rest.repos.listCommits({ owner, repo, per_page: 1 });
+
+      return data[0].sha;
+    }
+
+    const { data } = await this.gh.rest.repos.getCommit({ owner, repo, ref });
+
+    return data.sha;
+  }
+
+  async buildGraph(commitSha: string) {
+    const { owner, repo } = this.coords();
+    const source = new GitHubRepoSource(this.gh, owner, repo, commitSha);
     const parts = [
       await parseCsproj(source),
       await parseOpenApi(
@@ -45,25 +69,14 @@ export class IndexingService {
     return { nodes, edges, dangling };
   }
 
-  async run() {
-    const { nodes, edges, dangling } = await this.buildGraph();
+  async run(ref?: string) {
+    const commitSha = await this.resolveSha(ref);
+    const { nodes, edges, dangling } = await this.buildGraph(commitSha);
 
     if (dangling.length) {
-      throw new Error(`dangling: ${JSON.stringify(dangling)}`);
+      throw new Error(`Dangling: ${JSON.stringify(dangling)}`);
     }
 
-    const root = this.config.getOrThrow<string>('TARGET_REPO_PATH');
-    const { stdout: head } = await exec('git', ['rev-parse', 'HEAD'], { cwd: root });
-    const { stdout: dirty } = await exec('git', ['status', '--porcelain'], { cwd: root });
-
-    if (dirty.trim()) {
-      throw new BadRequestException('Target repo has uncommitted changes - commit or stash before indexing');
-    }
-
-    const commitSha = head.trim();
-    const { stdout: remote } = await exec('git', ['remote', 'get-url', 'origin'], { cwd: root });
-    const repo = remote.trim().replace(/\.git$/, '').split(/[:/]/).slice(-2).join('/');
-
-    return this.store.save(repo, commitSha, nodes, edges);
+    return this.store.save(this.config.getOrThrow<string>('TARGET_REPO'), commitSha, nodes, edges);
   }
 }

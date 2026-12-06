@@ -170,14 +170,14 @@ export class GraphService {
     return [...bySchema.values()];
   }
 
-  async runShas(ids: number[]): Promise<Map<number, string>> {
-    const rows = await this.sql<{ id: string; commit_sha: string }[]>`
-      select id, commit_sha
+  async runInfo(ids: number[]): Promise<Map<number, { repo: string; commitSha: string }>> {
+    const rows = await this.sql<{ id: string; repo: string; commit_sha: string }[]>`
+      select id, repo, commit_sha
       from index_runs
       where id = any(${ids})
     `;
 
-    return new Map(rows.map((r) => [Number(r.id), r.commit_sha]));
+    return new Map(rows.map((r) => [Number(r.id), { repo: r.repo, commitSha: r.commit_sha }]));
   }
 
   async nodesByFiles(runId: number, files: string[], kinds: NodeKind[]): Promise<Seed[]> {
