@@ -7,6 +7,22 @@ import { AffectedNode, GraphService, SchemaDiff, Seed } from './graph.service.js
 // Only those types for which the file is their own source
 const FILE_SEEDABLE = [NodeKind.Project];
 
+export type AnalysisResult = {
+  fromRun: number;
+  toRun: number;
+  repo: string;
+  baseSha: string;
+  headSha: string;
+  changedFiles: string[];
+  filesTruncated: boolean;
+  schemaDiff: SchemaDiff[];
+  seeds: {
+    live: Seed[];
+    removed: Seed[]
+  };
+  affected: AffectedNode[];
+};
+
 @Injectable()
 export class AnalysisService {
   constructor(
@@ -14,7 +30,7 @@ export class AnalysisService {
     @Inject(GITHUB) private readonly gh: Octokit
   ) { }
 
-  async analyze(fromRun: number, toRun: number) {
+  async analyze(fromRun: number, toRun: number): Promise<AnalysisResult> {
     const info = await this.graph.runInfo([fromRun, toRun]);
     const a = info.get(fromRun);
     const b = info.get(toRun);
@@ -66,11 +82,14 @@ export class AnalysisService {
     return {
       fromRun,
       toRun,
+      repo: a.repo,
+      baseSha: a.commitSha,
+      headSha: b.commitSha,
       changedFiles,
       filesTruncated: changedFiles.length >= 300,
       schemaDiff,
       seeds: { live, removed },
       affected
-    };
+    } as AnalysisResult;
   }
 }

@@ -7,7 +7,7 @@ import { SQL } from './database/database.module.js';
 export class AppController {
   constructor(
     private readonly appService: AppService,
-    @Inject(SQL) private readonly sql: postgres.Sql,
+    @Inject(SQL) private readonly sql: postgres.Sql
   ) { }
 
   @Get('/getHello')

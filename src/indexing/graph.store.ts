@@ -8,9 +8,7 @@ import { EdgeDraft, NodeDraft } from './drafts.js';
 
 @Injectable()
 export class GraphStore {
-  constructor(
-    @Inject(DB) private readonly db: PostgresJsDatabase<typeof schema>,
-  ) { }
+  constructor(@Inject(DB) private readonly db: PostgresJsDatabase<typeof schema>) { }
 
   async save(repo: string, commitSha: string, nodeDrafts: NodeDraft[], edgeDrafts: EdgeDraft[]) {
     return this.db.transaction(async (tx) => {

@@ -14,7 +14,7 @@ export type AffectedNode = {
 export type PropChange = {
   name: string;
   before: string;
-  after: string
+  after: string;
 };
 
 export type SchemaDiff = {
@@ -31,7 +31,7 @@ export type SchemaDiff = {
 
 export type Seed = {
   kind: NodeKind;
-  key: string
+  key: string;
 };
 
 @Injectable()

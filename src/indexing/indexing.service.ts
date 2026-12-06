@@ -13,7 +13,7 @@ export class IndexingService {
   constructor(
     private readonly config: ConfigService,
     @Inject(GITHUB) private readonly gh: Octokit,
-    private readonly store: GraphStore,
+    private readonly store: GraphStore
   ) { }
 
   private coords() {

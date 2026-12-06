@@ -8,7 +8,7 @@ export class GitHubRepoSource implements RepoSource {
     private readonly gh: Octokit,
     private readonly owner: string,
     private readonly repo: string,
-    private readonly sha: string,
+    private readonly sha: string
   ) { }
 
   async listFiles(): Promise<string[]> {
