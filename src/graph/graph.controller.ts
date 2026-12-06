@@ -1,17 +1,27 @@
 import { Controller, Get, Query } from '@nestjs/common';
-import { GraphService } from './graph.service.js';
+import { NodeKind } from '../indexing/drafts.js';
+import { GraphService, Seed } from './graph.service.js';
 
 @Controller('graph')
 export class GraphController {
   constructor(private readonly graph: GraphService) { }
 
   @Get('affected')
-  async affected(@Query('keys') keys: string, @Query('runId') runId?: string) {
-    const run = runId
-      ? Number(runId)
-      : await this.graph.latestRunId();
+  async affected(@Query('seeds') seeds: string, @Query('depth') depth?: string) {
+    const run = await this.graph.latestRunId();
 
-    const list = (keys ?? '').split(',').map((k) => k.trim()).filter(Boolean);
+    const list = (seeds ?? '')
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean)
+      .map((s) => {
+        const [kind, ...rest] = s.split(':');
+        return {
+          kind: kind as NodeKind,
+          key: rest.join(':')
+        } as Seed;
+      });
+
     const maxDepth = 6;
 
     return {

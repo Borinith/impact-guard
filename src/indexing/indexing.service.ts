@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
@@ -55,7 +55,12 @@ export class IndexingService {
     const root = this.config.getOrThrow<string>('TARGET_REPO_PATH');
     const { stdout: head } = await exec('git', ['rev-parse', 'HEAD'], { cwd: root });
     const { stdout: dirty } = await exec('git', ['status', '--porcelain'], { cwd: root });
-    const commitSha = head.trim() + (dirty.trim() ? '-dirty' : '');
+
+    if (dirty.trim()) {
+      throw new BadRequestException('Target repo has uncommitted changes - commit or stash before indexing');
+    }
+
+    const commitSha = head.trim();
     const { stdout: remote } = await exec('git', ['remote', 'get-url', 'origin'], { cwd: root });
     const repo = remote.trim().replace(/\.git$/, '').split(/[:/]/).slice(-2).join('/');
 

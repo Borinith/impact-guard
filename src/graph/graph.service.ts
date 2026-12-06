@@ -1,6 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import postgres from 'postgres';
 import { SQL } from '../database/database.module.js';
+import { NodeKind } from '../indexing/drafts.js';
 
 export type AffectedNode = {
   kind: string;
@@ -28,6 +29,11 @@ export type SchemaDiff = {
   };
 };
 
+export type Seed = {
+  kind: NodeKind;
+  key: string
+};
+
 @Injectable()
 export class GraphService {
   constructor(@Inject(SQL) private readonly sql: postgres.Sql) { }
@@ -38,16 +44,21 @@ export class GraphService {
     return Number(row.id);
   }
 
-  async findAffected(runId: number, keys: string[], maxDepth: number): Promise<AffectedNode[]> {
-    if (!keys.length) {
+  async findAffected(runId: number, seeds: Seed[], maxDepth = 6): Promise<AffectedNode[]> {
+    if (!seeds.length) {
       return [];
     }
+
+    const keys = seeds.map((s) => s.key);
+    const ids = seeds.map((s) => `${s.kind}:${s.key}`);
 
     return this.sql<AffectedNode[]>`
       with recursive affected as (
         select n.id, 0 as depth
         from nodes n
-        where n.run_id = ${runId} and n.key = any(${keys})
+        where n.run_id = ${runId}
+          and n.key = any(${keys})
+          and (n.kind || ':' || n.key) = any(${ids})
         union
         select e.from_node, a.depth + 1
         from affected a
@@ -95,8 +106,10 @@ export class GraphService {
     `;
 
     const schemaRows = await this.sql<{
-      key: string; change: 'added' | 'removed' | 'type_changed';
-      before: string | null; after: string | null;
+      key: string;
+      change: 'added' | 'removed' | 'type_changed';
+      before: string | null;
+      after: string | null;
     }[]>`
     with a as (
       select key, meta->>'type' as type
@@ -155,5 +168,27 @@ export class GraphService {
     }
 
     return [...bySchema.values()];
+  }
+
+  async runShas(ids: number[]): Promise<Map<number, string>> {
+    const rows = await this.sql<{ id: string; commit_sha: string }[]>`
+      select id, commit_sha
+      from index_runs
+      where id = any(${ids})
+    `;
+
+    return new Map(rows.map((r) => [Number(r.id), r.commit_sha]));
+  }
+
+  async nodesByFiles(runId: number, files: string[], kinds: NodeKind[]): Promise<Seed[]> {
+    if (!files.length) {
+      return [];
+    }
+
+    return this.sql<Seed[]>`
+      select kind, key
+      from nodes
+      where run_id = ${runId} and file = any(${files}) and kind = any(${kinds})
+    `;
   }
 }
