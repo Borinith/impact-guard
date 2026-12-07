@@ -31,6 +31,7 @@ export async function parseCsproj(source: RepoSource) {
       key: keyOf(file),
       name: keyOf(file),
       file,
+      line: null,
       meta: {
         ecosystem: isJs ? 'js' : 'dotnet',
         sdk: sdk || null,

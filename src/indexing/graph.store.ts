@@ -22,12 +22,13 @@ export class GraphStore {
 
       const saved = nodeDrafts.length
         ? await tx.insert(nodesT)
-          .values(nodeDrafts.map((n) => ({ ...n, runId: run.id })))
+          .values(nodeDrafts.map((n) => ({ ...n, runId: run.id, line: n.line ?? null })))
           .onConflictDoUpdate({
             target: [nodesT.runId, nodesT.kind, nodesT.key],
             set: {
               name: sql`excluded.name`,
               file: sql`excluded.file`,
+              line: sql`excluded.line`,
               meta: sql`excluded.meta`,
             },
           })

@@ -1,4 +1,4 @@
-import { bigint, bigserial, index, jsonb, pgTable, text, timestamp, uniqueIndex } from 'drizzle-orm/pg-core';
+import { bigint, bigserial, index, integer, jsonb, pgTable, text, timestamp, uniqueIndex } from 'drizzle-orm/pg-core';
 
 export const indexRuns = pgTable('index_runs', {
   id: bigserial('id', { mode: 'number' }).primaryKey(),
@@ -17,6 +17,7 @@ export const nodes = pgTable('nodes', {
   key: text('key').notNull(),
   name: text('name').notNull(),
   file: text('file'),
+  line: integer('line'),
   meta: jsonb('meta').notNull().default({}),
 }, (t) => [uniqueIndex('nodes_run_kind_key_uq').on(t.runId, t.kind, t.key)]);
 

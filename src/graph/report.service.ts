@@ -39,11 +39,22 @@ function describe(d: SchemaDiff): string {
 export class ReportService {
   render(a: AnalysisResult): string {
     const short = (s: string) => s.slice(0, 7);
-    const link = (file: string) => `https://github.com/${a.repo}/blob/${a.headSha}/${file}`;
-    const label = (n: AffectedNode) => n.file ? `[\`${n.key}\`](${link(n.file)})` : `\`${n.key}\``;
+
+    const label = (n: AffectedNode) => {
+      if (!n.file) {
+        return `\`${n.key}\``;
+      }
+
+      const anchor = n.line ? `#L${n.line}` : '';
+      const url = `https://github.com/${a.repo}/blob/${a.headSha}/${n.file}${anchor}`;
+
+      return `[\`${n.key}\`](${url})`;
+    };
+
     const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
 
-    const rows = [...a.affected].sort(
+    const impacted = a.affected.filter((n) => n.depth > 0);
+    const rows = [...impacted].sort(
       (x, y) => rank(x.kind) - rank(y.kind) || x.depth - y.depth || x.key.localeCompare(y.key)
     );
 
@@ -55,7 +66,7 @@ export class ReportService {
       '',
       `**${a.repo}** · \`${short(a.baseSha)}\` → \`${short(a.headSha)}\``,
       '',
-      `**${plural(a.schemaDiff.length, 'contract change')} · ${plural(a.affected.length, 'affected node')}**`,
+      `**${plural(a.schemaDiff.length, 'contract change')} · ${plural(impacted.length, 'affected node')}**`,
       '',
       ...(changes.length
         ? ['### Changed contracts', '', '| Schema | Change | Details |', '|---|---|---|', ...changes, '']

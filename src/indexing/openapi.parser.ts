@@ -30,9 +30,9 @@ function collectRefs(node: unknown, out = new Set<string>()): Set<string> {
   return out;
 }
 
-const lineOf = (raw: string, needle: string) => {
+const lineOf = (raw: string, needle: string): number | null => {
   const i = raw.indexOf(needle);
-  return i < 0 ? 0 : raw.slice(0, i).split('\n').length;
+  return i < 0 ? null : raw.slice(0, i).split('\n').length;
 };
 
 export async function parseOpenApi(source: RepoSource, specPath: string, ownerProject: string) {
@@ -54,6 +54,7 @@ export async function parseOpenApi(source: RepoSource, specPath: string, ownerPr
       key: name,
       name,
       file: specPath,
+      line: lineOf(raw, `"${name}": {`),
       meta: {
         type: Array.isArray(def.type) ? def.type.join('|') : (def.type ?? null),
         props
@@ -98,6 +99,7 @@ export async function parseOpenApi(source: RepoSource, specPath: string, ownerPr
         key,
         name: segs.slice(0, 2).join('.'),
         file: specPath,
+        line: lineOf(raw, `"${path}": {`),
         meta: {
           method: method.toUpperCase(),
           path,

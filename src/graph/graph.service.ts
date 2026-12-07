@@ -8,6 +8,7 @@ export type AffectedNode = {
   key: string;
   name: string;
   file: string | null;
+  line: number | null;
   depth: number;
 };
 
@@ -65,10 +66,10 @@ export class GraphService {
         join edges e on e.to_node = a.id and e.run_id = ${runId}
         where a.depth < ${maxDepth}
       )
-      select n.kind, n.key, n.name, n.file, min(a.depth) as depth
+      select n.kind, n.key, n.name, n.file, n.line, min(a.depth) as depth
       from affected a
       join nodes n on n.id = a.id
-      group by n.kind, n.key, n.name, n.file
+      group by n.kind, n.key, n.name, n.file, n.line
       order by depth, n.kind, n.key
     `;
   }

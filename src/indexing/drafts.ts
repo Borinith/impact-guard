@@ -9,6 +9,7 @@ export type NodeDraft = {
   key: string;
   name: string;
   file: string;
+  line: number | null;
   meta: Record<string, unknown>;
 };
 
@@ -20,7 +21,7 @@ export type EdgeDraft = {
   kind: string;
   evidence: {
     file: string;
-    line: number;
+    line: number | null;
     extractor: string;
     snippet: string
   };
