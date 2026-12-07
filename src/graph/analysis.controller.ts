@@ -16,7 +16,8 @@ export class AnalysisController {
 
   @Get('report')
   @Header('Content-Type', 'text/markdown; charset=utf-8')
-  async report(@Query('from') from: string, @Query('to') to: string) {
-    return this.rep.render(await this.analysis.analyze(Number(from), Number(to)));
+  report(@Query('from') from: string, @Query('to') to: string, @Query('depth') depth?: string) {
+    return this.analysis.analyze(Number(from), Number(to), depth ? Number(depth) : 6)
+      .then((a) => this.rep.render(a));
   }
 }

@@ -13,6 +13,7 @@ export type AnalysisResult = {
   repo: string;
   baseSha: string;
   headSha: string;
+  maxDepth: number;
   changedFiles: string[];
   filesTruncated: boolean;
   schemaDiff: SchemaDiff[];
@@ -30,7 +31,7 @@ export class AnalysisService {
     @Inject(GITHUB) private readonly gh: Octokit
   ) { }
 
-  async analyze(fromRun: number, toRun: number): Promise<AnalysisResult> {
+  async analyze(fromRun: number, toRun: number, maxDepth = 6): Promise<AnalysisResult> {
     const info = await this.graph.runInfo([fromRun, toRun]);
     const a = info.get(fromRun);
     const b = info.get(toRun);
@@ -60,8 +61,8 @@ export class AnalysisService {
     ]);
 
     const [inTarget, inBase] = await Promise.all([
-      this.graph.findAffected(toRun, live),
-      this.graph.findAffected(fromRun, removed),
+      this.graph.findAffected(toRun, live, maxDepth),
+      this.graph.findAffected(fromRun, removed, maxDepth),
     ]);
 
     const merged = new Map<string, AffectedNode>();
@@ -85,6 +86,7 @@ export class AnalysisService {
       repo: a.repo,
       baseSha: a.commitSha,
       headSha: b.commitSha,
+      maxDepth,
       changedFiles,
       filesTruncated: changedFiles.length >= 300,
       schemaDiff,
