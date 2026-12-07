@@ -5,6 +5,7 @@ import { IndexingService } from './indexing.service.js';
 
 @Module({
   controllers: [IndexingController],
-  providers: [IndexingService, GraphStore]
+  providers: [IndexingService, GraphStore],
+  exports: [IndexingService]
 })
 export class IndexingModule { }

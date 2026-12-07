@@ -6,9 +6,17 @@ import { DatabaseModule } from './database/database.module.js';
 import { GithubModule } from './github/github.module.js';
 import { GraphModule } from './graph/graph.module.js';
 import { IndexingModule } from './indexing/indexing.module.js';
+import { WebhookModule } from './webhook/webhook.module.js';
 
 @Module({
-  imports: [ConfigModule.forRoot({ isGlobal: true }), DatabaseModule, IndexingModule, GithubModule, GraphModule],
+  imports: [
+    ConfigModule.forRoot({ isGlobal: true }),
+    DatabaseModule,
+    GithubModule,
+    GraphModule,
+    IndexingModule,
+    WebhookModule
+  ],
   controllers: [AppController],
   providers: [AppService]
 })

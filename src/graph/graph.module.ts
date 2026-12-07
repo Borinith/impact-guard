@@ -8,6 +8,6 @@ import { ReportService } from './report.service.js';
 @Module({
   controllers: [AnalysisController, GraphController],
   providers: [AnalysisService, GraphService, ReportService],
-  exports: [GraphService]
+  exports: [AnalysisService, GraphService, ReportService]
 })
 export class GraphModule { }
