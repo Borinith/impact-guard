@@ -24,6 +24,8 @@ export type SchemaDiff = {
   added: string[];
   removed: string[];
   changed: PropChange[];
+  requiredAdded: string[];
+  requiredRemoved: string[];
   typeChange?: {
     before: string | null;
     after: string | null
@@ -136,7 +138,7 @@ export class GraphService {
       let d = bySchema.get(key);
 
       if (!d) {
-        d = { key, change: 'changed', added: [], removed: [], changed: [] };
+        d = { key, change: 'changed', added: [], removed: [], changed: [], requiredAdded: [], requiredRemoved: [] };
         bySchema.set(key, d);
       }
 
@@ -168,7 +170,65 @@ export class GraphService {
       }
     }
 
+    const requiredRows = await this.diffRequired(runA, runB);
+
+    for (const r of requiredRows) {
+      const d = ensure(r.schema);
+
+      if (r.change === 'required_added') {
+        d.requiredAdded.push(r.prop);
+      }
+      else {
+        d.requiredRemoved.push(r.prop);
+      }
+    }
+
     return [...bySchema.values()];
+  }
+
+  async diffEndpoints(runA: number, runB: number) {
+    return this.sql<{ key: string; change: 'added' | 'removed' }[]>`
+    with a as (
+      select key
+      from nodes
+      where run_id = ${runA} and kind = 'endpoint'
+      ), b as (
+        select key
+        from nodes
+        where run_id = ${runB} and kind = 'endpoint'
+      )
+      select coalesce(a.key, b.key) as key,
+             case when a.key is null then 'added' else 'removed' end as change
+      from a
+      full outer join b on a.key = b.key
+      where a.key is null or b.key is null
+    `;
+  }
+
+  async diffRequired(runA: number, runB: number) {
+    return this.sql<{
+      schema: string;
+      prop: string;
+      change: 'required_added' | 'required_removed'
+    }[]>`
+    with a as (
+      select n.key as schema, r as prop
+      from nodes n
+      cross join lateral jsonb_array_elements_text(coalesce(n.meta->'required','[]'::jsonb)) as r
+      where n.run_id = ${runA} and n.kind = 'schema'
+      ), b as (
+        select n.key as schema, r as prop
+        from nodes n
+        cross join lateral jsonb_array_elements_text(coalesce(n.meta->'required','[]'::jsonb)) as r
+        where n.run_id = ${runB} and n.kind = 'schema'
+      )
+      select coalesce(a.schema, b.schema) as schema,
+             coalesce(a.prop, b.prop) as prop,
+             case when a.prop is null then 'required_added' else 'required_removed' end as change
+      from a
+      full outer join b on a.schema = b.schema and a.prop = b.prop
+      where a.prop is null or b.prop is null
+    `;
   }
 
   async runInfo(ids: number[]): Promise<Map<number, { repo: string; commitSha: string }>> {

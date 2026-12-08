@@ -21,6 +21,10 @@ export type AnalysisResult = {
     live: Seed[];
     removed: Seed[]
   };
+  endpointDiff: {
+    key: string;
+    change: 'added' | 'removed'
+  }[];
   affected: AffectedNode[];
 };
 
@@ -54,10 +58,19 @@ export class AnalysisService {
     const toSeed = (d: SchemaDiff): Seed => ({ kind: NodeKind.Schema, key: d.key });
     const dedup = (s: Seed[]) => [...new Map(s.map((x) => [`${x.kind}:${x.key}`, x])).values()];
 
-    const removed = dedup(schemaDiff.filter((d) => d.change === 'removed').map(toSeed));
+    const endpointDiff = await this.graph.diffEndpoints(fromRun, toRun);
+    const removedEndpoints: Seed[] = endpointDiff
+      .filter((e) => e.change === 'removed')
+      .map((e) => ({ kind: NodeKind.Endpoint, key: e.key }));
+
+    const removed = dedup([
+      ...schemaDiff.filter((d) => d.change === 'removed').map(toSeed),
+      ...removedEndpoints
+    ]);
+
     const live = dedup([
       ...schemaDiff.filter((d) => d.change !== 'removed').map(toSeed),
-      ...fileSeeds,
+      ...fileSeeds
     ]);
 
     const [inTarget, inBase] = await Promise.all([
@@ -77,7 +90,7 @@ export class AnalysisService {
     }
 
     const affected = [...merged.values()].sort(
-      (a, b) => a.depth - b.depth || a.kind.localeCompare(b.kind) || a.key.localeCompare(b.key),
+      (a, b) => a.depth - b.depth || a.kind.localeCompare(b.kind) || a.key.localeCompare(b.key)
     );
 
     return {
@@ -91,6 +104,7 @@ export class AnalysisService {
       filesTruncated: changedFiles.length >= 300,
       schemaDiff,
       seeds: { live, removed },
+      endpointDiff,
       affected
     } as AnalysisResult;
   }

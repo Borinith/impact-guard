@@ -29,6 +29,8 @@ function describe(d: SchemaDiff): string {
     d.added.length ? d.added.map((p) => `+${p}`).join(', ') : '',
     d.removed.length ? d.removed.map((p) => `-${p}`).join(', ') : '',
     ...d.changed.map((c) => `${c.name}: ${c.before} → ${c.after}`),
+    d.requiredAdded.length ? d.requiredAdded.map((p) => `+required: ${p}`).join(', ') : '',
+    d.requiredRemoved.length ? d.requiredRemoved.map((p) => `-required: ${p}`).join(', ') : '',
     d.typeChange ? `type: ${d.typeChange.before} → ${d.typeChange.after}` : ''
   ].filter(Boolean).join('; ');
 
@@ -59,6 +61,7 @@ export class ReportService {
     );
 
     const changes = a.schemaDiff.map((d) => `| \`${d.key}\` | **${d.change}** | ${describe(d)} |`);
+    const epChanges = a.endpointDiff.map((e) => `| \`${e.key}\` | **${e.change}** |`);
     const affected = rows.map((n) => `| ${n.depth} | ${n.kind} | ${label(n)} |`);
 
     return [
@@ -66,10 +69,13 @@ export class ReportService {
       '',
       `**${a.repo}** · \`${short(a.baseSha)}\` → \`${short(a.headSha)}\``,
       '',
-      `**${plural(a.schemaDiff.length, 'contract change')} · ${plural(impacted.length, 'affected node')}**`,
+      `**${plural(a.schemaDiff.length + a.endpointDiff.length, 'contract change')} · ${plural(impacted.length, 'affected node')}**`,
       '',
       ...(changes.length
         ? ['### Changed contracts', '', '| Schema | Change | Details |', '|---|---|---|', ...changes, '']
+        : []),
+      ...(epChanges.length
+        ? ['### Changed endpoints', '', '| Endpoint | Change |', '|---|---|', ...epChanges, '']
         : []),
       ...(affected.length
         ? ['### Affected', '', '| Depth | Kind | Node |', '|---|---|---|', ...affected, '']

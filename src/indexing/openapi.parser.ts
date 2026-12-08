@@ -57,7 +57,8 @@ export async function parseOpenApi(source: RepoSource, specPath: string, ownerPr
       line: lineOf(raw, `"${name}": {`),
       meta: {
         type: Array.isArray(def.type) ? def.type.join('|') : (def.type ?? null),
-        props
+        required: [...(def.required ?? [])].sort(),
+        props,
       }
     });
 
