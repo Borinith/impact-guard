@@ -1,0 +1,15 @@
+{
+    "id": "enum-member-added",
+    "scope": "blind",
+    "base": "4f3af50",
+    "head": "4308c30",
+    "expected": [
+        "schema:RequestFilter",
+        "schema:GetRequest",
+        "endpoint:POST /api/Medicine/GetAll",
+        "endpoint:POST /api/MedicineType/GetAll",
+        "endpoint:POST /api/MedicineBodyType/GetAll",
+        "project:BreakingNewGround.Server"
+    ],
+    "notes": "C# enum member added; OpenAPI emits integer enums without member list, so the spec is unchanged and nothing is detected"
+}
