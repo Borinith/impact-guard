@@ -1,5 +1,5 @@
-import { edgeId, NodeKind, type EdgeDraft, type NodeDraft } from './drafts.js';
-import type { RepoSource } from './repo-source.js';
+import { EdgeDraft, edgeId, NodeDraft, NodeKind } from "../drafts.js";
+import { RepoSource } from "../repo-source.js";
 
 const METHODS = ['get', 'post', 'put', 'delete', 'patch', 'head', 'options'];
 const REF_PREFIX = '#/components/schemas/';

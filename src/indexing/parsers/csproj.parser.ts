@@ -1,7 +1,7 @@
 import { XMLParser } from 'fast-xml-parser';
 import { posix } from 'node:path';
-import { EdgeDraft, NodeDraft, NodeKind } from './drafts.js';
-import type { RepoSource } from './repo-source.js';
+import { EdgeDraft, NodeDraft, NodeKind } from '../drafts.js';
+import { RepoSource } from '../repo-source.js';
 
 const xml = new XMLParser({
   ignoreAttributes: false,

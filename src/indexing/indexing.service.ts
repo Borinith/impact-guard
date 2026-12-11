@@ -2,12 +2,12 @@ import { Inject, Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Octokit } from 'octokit';
 import { GITHUB } from '../github/github.module.js';
-import { parseCsproj } from './csproj.parser.js';
 import { edgeId } from './drafts.js';
 import { DraftEnricher, ENRICHERS } from './enrichers/enricher.js';
 import { GitHubRepoSource } from './github-repo-source.js';
 import { GraphStore } from './graph.store.js';
-import { parseOpenApi } from './openapi.parser.js';
+import { parseCsproj } from './parsers/csproj.parser.js';
+import { parseOpenApi } from './parsers/openapi.parser.js';
 
 @Injectable()
 export class IndexingService {
