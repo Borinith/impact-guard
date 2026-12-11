@@ -35,7 +35,9 @@
     "octokit": "^5.0.7",
     "postgres": "^4.2.0",
     "reflect-metadata": "^0.2.2",
-    "rxjs": "^7.8.1"
+    "rxjs": "^7.8.1",
+    "tree-sitter": "^0.25.1",
+    "tree-sitter-c-sharp": "^0.24.0"
   },
   "devDependencies": {
     "@nestjs/cli": "^12.0.0",
@@ -61,6 +63,8 @@
     "esbuild@0.18.20": true,
     "esbuild@0.25.12": true,
     "esbuild@0.28.2": true,
-    "msgpackr-extract@3.0.7": true
+    "msgpackr-extract@3.0.7": true,
+    "tree-sitter@0.25.1": true,
+    "tree-sitter-c-sharp@0.24.0": true
   }
 }

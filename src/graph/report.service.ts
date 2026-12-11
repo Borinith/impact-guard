@@ -10,8 +10,8 @@ const KIND_ORDER: Record<NodeKind, number> = {
   [NodeKind.Project]: 2
 };
 
-const rank = (kind: string): number =>
-  (KIND_ORDER as Record<string, number>)[kind] ?? 99;
+const rank = (kind: string): number => (KIND_ORDER as Record<string, number>)[kind] ?? 99;
+const sig = (t: string | null, f?: string | null) => (f ? `${t ?? '?'}(${f})` : (t ?? '?'));
 
 function describe(d: SchemaDiff): string {
   if (d.change === 'removed') {
@@ -28,9 +28,11 @@ function describe(d: SchemaDiff): string {
   const bits = [
     d.added.length ? d.added.map((p) => `+${p}`).join(', ') : '',
     d.removed.length ? d.removed.map((p) => `-${p}`).join(', ') : '',
-    ...d.changed.map((c) => `${c.name}: ${c.before} → ${c.after}`),
+    d.changed.length ? d.changed.map((c) => `${c.name}: ${sig(c.before, c.formatBefore)} → ${sig(c.after, c.formatAfter)}`).join(', ') : '',
     d.requiredAdded.length ? d.requiredAdded.map((p) => `+required: ${p}`).join(', ') : '',
     d.requiredRemoved.length ? d.requiredRemoved.map((p) => `-required: ${p}`).join(', ') : '',
+    d.membersAdded.length ? d.membersAdded.map((m) => `+enum: ${m}`).join(', ') : '',
+    d.membersRemoved.length ? d.membersRemoved.map((m) => `-enum: ${m}`).join(', ') : '',
     d.typeChange ? `type: ${d.typeChange.before} → ${d.typeChange.after}` : ''
   ].filter(Boolean).join('; ');
 

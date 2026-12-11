@@ -4,6 +4,7 @@ import { Octokit } from 'octokit';
 import { GITHUB } from '../github/github.module.js';
 import { parseCsproj } from './csproj.parser.js';
 import { edgeId } from './drafts.js';
+import { DraftEnricher, ENRICHERS } from './enrichers/enricher.js';
 import { GitHubRepoSource } from './github-repo-source.js';
 import { GraphStore } from './graph.store.js';
 import { parseOpenApi } from './openapi.parser.js';
@@ -13,7 +14,8 @@ export class IndexingService {
   constructor(
     private readonly config: ConfigService,
     @Inject(GITHUB) private readonly gh: Octokit,
-    private readonly store: GraphStore
+    private readonly store: GraphStore,
+    @Inject(ENRICHERS) private readonly enrichers: DraftEnricher[]
   ) { }
 
   private coords() {
@@ -55,6 +57,10 @@ export class IndexingService {
     const nodes = [...new Map(
       parts.flatMap((p) => p.nodes).map((n) => [`${n.kind}:${n.key}`, n]),
     ).values()];
+
+    for (const e of this.enrichers) {
+      await e.enrich(nodes, source);
+    }
 
     const edges = [...new Map(
       parts.flatMap((p) => p.edges).map((e) => [edgeId(e), e]),

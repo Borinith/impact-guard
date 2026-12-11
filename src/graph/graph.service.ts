@@ -14,8 +14,10 @@ export type AffectedNode = {
 
 export type PropChange = {
   name: string;
-  before: string;
-  after: string;
+  before: string | null;
+  after: string | null;
+  formatBefore: string | null;
+  formatAfter: string | null;
 };
 
 export type SchemaDiff = {
@@ -26,9 +28,11 @@ export type SchemaDiff = {
   changed: PropChange[];
   requiredAdded: string[];
   requiredRemoved: string[];
+  membersAdded: string[];
+  membersRemoved: string[];
   typeChange?: {
     before: string | null;
-    after: string | null
+    after: string | null;
   };
 };
 
@@ -83,29 +87,35 @@ export class GraphService {
       change: 'added' | 'removed' | 'changed';
       before: string | null;
       after: string | null;
+      formatBefore: string | null;
+      formatAfter: string | null;
     }[]>`
     with a as (
-      select n.key as schema, p->>'name' as prop, p->>'type' as type
+      select n.key as schema, p->>'name' as prop, p->>'type' as type, p->>'format' as format
       from nodes n
       cross join lateral jsonb_array_elements(coalesce(n.meta->'props', '[]'::jsonb)) as p
       where n.run_id = ${runA} and n.kind = 'schema'
-    ), b as (
-      select n.key as schema, p->>'name' as prop, p->>'type' as type
-      from nodes n
-      cross join lateral jsonb_array_elements(coalesce(n.meta->'props', '[]'::jsonb)) as p
-      where n.run_id = ${runB} and n.kind = 'schema'
-    )
-    select coalesce(a.schema, b.schema) as schema,
-           coalesce(a.prop, b.prop)     as prop,
-           case when a.prop is null then 'added'
-                when b.prop is null then 'removed'
-                else 'changed' end      as change,
-           a.type                       as before,
-           b.type                       as after
-    from a
-    full outer join b on a.schema = b.schema and a.prop = b.prop
-    where a.prop is null or b.prop is null or a.type is distinct from b.type
-    order by 1, 2
+      ), b as (
+        select n.key as schema, p->>'name' as prop, p->>'type' as type, p->>'format' as format
+        from nodes n
+        cross join lateral jsonb_array_elements(coalesce(n.meta->'props', '[]'::jsonb)) as p
+        where n.run_id = ${runB} and n.kind = 'schema'
+      )
+      select coalesce(a.schema, b.schema) as schema,
+             coalesce(a.prop, b.prop)     as prop,
+             case when a.prop is null then 'added'
+                  when b.prop is null then 'removed'
+                  else 'changed' end      as change,
+             a.type                       as before,
+             b.type                       as after,
+             a.format                     as "formatBefore",
+             b.format                     as "formatAfter"
+      from a
+      full outer join b on a.schema = b.schema and a.prop = b.prop
+      where a.prop is null or b.prop is null
+         or a.type is distinct from b.type
+         or a.format is distinct from b.format
+      order by 1, 2
     `;
 
     const schemaRows = await this.sql<{
@@ -138,7 +148,17 @@ export class GraphService {
       let d = bySchema.get(key);
 
       if (!d) {
-        d = { key, change: 'changed', added: [], removed: [], changed: [], requiredAdded: [], requiredRemoved: [] };
+        d = {
+          key,
+          change: 'changed',
+          added: [],
+          removed: [],
+          changed: [],
+          requiredAdded: [],
+          requiredRemoved: [],
+          membersAdded: [],
+          membersRemoved: []
+        };
         bySchema.set(key, d);
       }
 
@@ -155,7 +175,13 @@ export class GraphService {
         d.removed.push(r.prop);
       }
       else {
-        d.changed.push({ name: r.prop, before: r.before!, after: r.after! });
+        d.changed.push({
+          name: r.prop,
+          before: r.before,
+          after: r.after,
+          formatBefore: r.formatBefore,
+          formatAfter: r.formatAfter,
+        });
       }
     }
 
@@ -180,6 +206,17 @@ export class GraphService {
       }
       else {
         d.requiredRemoved.push(r.prop);
+      }
+    }
+
+    for (const r of await this.diffEnumMembers(runA, runB)) {
+      const d = ensure(r.schema);
+
+      if (r.change === 'member_added') {
+        d.membersAdded.push(r.member);
+      }
+      else {
+        d.membersRemoved.push(r.member);
       }
     }
 
@@ -228,6 +265,32 @@ export class GraphService {
       from a
       full outer join b on a.schema = b.schema and a.prop = b.prop
       where a.prop is null or b.prop is null
+    `;
+  }
+
+  async diffEnumMembers(runA: number, runB: number) {
+    return this.sql<{
+      schema: string;
+      member: string;
+      change: 'member_added' | 'member_removed'
+    }[]>`
+    with a as (
+      select n.key as schema, m as member
+      from nodes n
+      cross join lateral jsonb_array_elements_text(coalesce(n.meta->'members','[]'::jsonb)) as m
+      where n.run_id = ${runA} and n.kind = 'schema'
+      ), b as (
+        select n.key as schema, m as member
+        from nodes n
+        cross join lateral jsonb_array_elements_text(coalesce(n.meta->'members','[]'::jsonb)) as m
+        where n.run_id = ${runB} and n.kind = 'schema'
+      )
+      select coalesce(a.schema, b.schema) as schema,
+             coalesce(a.member, b.member) as member,
+             case when a.member is null then 'member_added' else 'member_removed' end as change
+      from a
+      full outer join b on a.schema = b.schema and a.member = b.member
+      where a.member is null or b.member is null
     `;
   }
 
